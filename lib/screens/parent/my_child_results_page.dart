@@ -164,7 +164,9 @@ class _MyChildResultsPageState extends State<MyChildResultsPage> with SingleTick
       try {
         final examsResponse = await _api.get('/exams?limit=100');
         final examsData = examsResponse.data['data'] ?? [];
-        publishedExams = (examsData as List).where((e) => e['overallStatus'] == 'published').toList();
+        publishedExams = (examsData as List)
+            .where((e) => e['overallStatus'] == 'published' || e['resultsPublished'] == true)
+            .toList();
       } catch (e) {
         print('⚠️ Could not fetch exams list: $e');
         setState(() {
@@ -182,16 +184,23 @@ class _MyChildResultsPageState extends State<MyChildResultsPage> with SingleTick
           final marksData = marksResponse.data['data'];
 
           if (marksData != null && marksData['subjects'] != null && (marksData['subjects'] as List).isNotEmpty) {
+            double totalTheory = 0;
+            double totalCE = 0;
             double totalMarks = 0;
             double totalMaxMarks = 0;
             List<SubjectResult> subjects = [];
 
             for (var subject in marksData['subjects']) {
               final theoryScore = _parseDouble(subject['theoryScore']);
+              final ceScore = _parseDouble(subject['ceScore'] ?? subject['ceMarks']);
               final practicalScore = _parseDouble(subject['practicalScore']);
-              final totalScore = _parseDouble(subject['totalScore']);
+              final rawTotal = _parseDouble(subject['totalScore']);
+              final totalScore = rawTotal > 0 ? rawTotal : (theoryScore + ceScore + practicalScore);
               final maxMarks = _parseDouble(subject['maxMarks']);
+              final isAbsent = subject['isAbsent'] == true;
 
+              totalTheory += theoryScore;
+              totalCE += ceScore;
               totalMarks += totalScore;
               totalMaxMarks += maxMarks;
 
@@ -199,10 +208,13 @@ class _MyChildResultsPageState extends State<MyChildResultsPage> with SingleTick
                 subjectName: subject['subjectName']?.toString() ?? '',
                 maxMarks: maxMarks,
                 theoryScore: theoryScore,
-                practicalScore: practicalScore,
+                ceScore: ceScore,
                 obtainedMarks: totalScore,
-                percentage: _parseDouble(subject['percentage']) ?? (maxMarks > 0 ? (totalScore / maxMarks) * 100.0 : 0.0),
-                grade: subject['grade']?.toString() ?? _calculateGrade(_parseDouble(subject['percentage'])),
+                isAbsent: isAbsent,
+                percentage: _parseDouble(subject['percentage']) > 0
+                    ? _parseDouble(subject['percentage'])
+                    : (maxMarks > 0 ? (totalScore / maxMarks) * 100.0 : 0.0),
+                grade: subject['grade']?.toString() ?? _calculateGrade(maxMarks > 0 ? (totalScore / maxMarks) * 100.0 : 0.0),
               ));
             }
 
@@ -221,6 +233,8 @@ class _MyChildResultsPageState extends State<MyChildResultsPage> with SingleTick
               examType: exam['examType']?.toString() ?? '',
               term: exam['term']?.toString() ?? '',
               date: examDate,
+              totalTheory: totalTheory,
+              totalCE: totalCE,
               totalMarks: totalMarks,
               totalMaxMarks: totalMaxMarks,
               percentage: overallPercentage,
@@ -316,7 +330,12 @@ class _MyChildResultsPageState extends State<MyChildResultsPage> with SingleTick
               color: AppTheme.primaryColor,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  96 + MediaQuery.of(context).padding.bottom,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -822,15 +841,14 @@ class _MyChildResultsPageState extends State<MyChildResultsPage> with SingleTick
                             ),
                             const SizedBox(height: 8),
                             
-                            // Marks row
-                            Row(
+                            // Marks row (TE, CE, Total, Max)
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
                               children: [
-                                _buildMarksChip('Theory', subject.theoryScore),
-                                const SizedBox(width: 8),
-                                _buildMarksChip('Practical', subject.practicalScore),
-                                const SizedBox(width: 8),
-                                _buildMarksChip('Total', subject.obtainedMarks, isBold: true),
-                                const SizedBox(width: 8),
+                                _buildMarksChip('TE', subject.theoryScore, isAbsent: subject.isAbsent),
+                                _buildMarksChip('CE', subject.ceScore),
+                                _buildMarksChip('Total', subject.obtainedMarks, isBold: true, isAbsent: subject.isAbsent),
                                 _buildMarksChip('Max', subject.maxMarks),
                               ],
                             ),
@@ -897,6 +915,11 @@ class _MyChildResultsPageState extends State<MyChildResultsPage> with SingleTick
                               Text(
                                 '${exam.totalMarks.toStringAsFixed(0)} / ${exam.totalMaxMarks.toStringAsFixed(0)}',
                                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'TE: ${exam.totalTheory.toStringAsFixed(0)} • CE: ${exam.totalCE.toStringAsFixed(0)}',
+                                style: TextStyle(fontSize: 10, color: Colors.grey[500]),
                               ),
                             ],
                           ),
@@ -1005,7 +1028,7 @@ class _MyChildResultsPageState extends State<MyChildResultsPage> with SingleTick
     );
   }
 
-  Widget _buildMarksChip(String label, double value, {bool isBold = false}) {
+  Widget _buildMarksChip(String label, double value, {bool isBold = false, bool isAbsent = false}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
@@ -1020,11 +1043,11 @@ class _MyChildResultsPageState extends State<MyChildResultsPage> with SingleTick
             style: TextStyle(fontSize: 10, color: Colors.grey[600]),
           ),
           Text(
-            value.toStringAsFixed(0),
+            isAbsent ? 'AB' : value.toStringAsFixed(0),
             style: TextStyle(
               fontSize: 10,
               fontWeight: isBold ? FontWeight.bold : FontWeight.normal,
-              color: isBold ? Colors.black87 : Colors.grey[800],
+              color: isAbsent ? Colors.red[700] : (isBold ? Colors.black87 : Colors.grey[800]),
             ),
           ),
         ],
@@ -1040,6 +1063,8 @@ class ExamResult {
   final String examType;
   final String term;
   final DateTime date;
+  final double totalTheory;
+  final double totalCE;
   final double totalMarks;
   final double totalMaxMarks;
   final double percentage;
@@ -1052,6 +1077,8 @@ class ExamResult {
     required this.examType,
     required this.term,
     required this.date,
+    required this.totalTheory,
+    required this.totalCE,
     required this.totalMarks,
     required this.totalMaxMarks,
     required this.percentage,
@@ -1064,8 +1091,9 @@ class SubjectResult {
   final String subjectName;
   final double maxMarks;
   final double theoryScore;
-  final double practicalScore;
+  final double ceScore;
   final double obtainedMarks;
+  final bool isAbsent;
   final double percentage;
   final String grade;
 
@@ -1073,8 +1101,9 @@ class SubjectResult {
     required this.subjectName,
     required this.maxMarks,
     required this.theoryScore,
-    required this.practicalScore,
+    required this.ceScore,
     required this.obtainedMarks,
+    this.isAbsent = false,
     required this.percentage,
     required this.grade,
   });

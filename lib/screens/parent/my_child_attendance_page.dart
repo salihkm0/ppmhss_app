@@ -212,7 +212,12 @@ class _MyChildAttendancePageState extends State<MyChildAttendancePage> with Sing
               color: AppTheme.primaryColor,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(16),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  96 + MediaQuery.of(context).padding.bottom,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -557,23 +562,42 @@ class _MyChildAttendancePageState extends State<MyChildAttendancePage> with Sing
   Widget _buildSummaryCards(AttendanceSummary summary) {
     final status = _getStatusBadge(summary.overallPercentage);
 
-    return GridView.count(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisCount: 2,
-      crossAxisSpacing: 12,
-      mainAxisSpacing: 12,
-      childAspectRatio: 1.5,
+    return Column(
       children: [
-        _buildSummaryCard('Working Days', summary.totalDays.toString(), Icons.calendar_today, Colors.grey[700]!),
-        _buildSummaryCard('Present', summary.totalPresent.toString(), Icons.check_circle, Colors.green),
-        _buildSummaryCard('Absent', summary.totalAbsent.toString(), Icons.cancel, Colors.red),
-        _buildSummaryCard(
-          'Overall',
-          '${summary.overallPercentage.toStringAsFixed(1)}%',
-          status.$3,
-          status.$1,
-          subtitle: status.$2,
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _buildSummaryCard('Working Days', summary.totalDays.toString(), Icons.calendar_today, Colors.grey[700]!),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildSummaryCard('Present', summary.totalPresent.toString(), Icons.check_circle, Colors.green),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _buildSummaryCard('Absent', summary.totalAbsent.toString(), Icons.cancel, Colors.red),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildSummaryCard(
+                  'Overall',
+                  '${summary.overallPercentage.toStringAsFixed(1)}%',
+                  status.$3,
+                  status.$1,
+                  subtitle: status.$2,
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -581,7 +605,7 @@ class _MyChildAttendancePageState extends State<MyChildAttendancePage> with Sing
 
   Widget _buildSummaryCard(String title, String value, IconData icon, Color color, {String? subtitle}) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -589,12 +613,16 @@ class _MyChildAttendancePageState extends State<MyChildAttendancePage> with Sing
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 24, color: color.withOpacity(0.7)),
-          const SizedBox(height: 8),
+          Icon(icon, size: 22, color: color.withOpacity(0.7)),
+          const SizedBox(height: 6),
           Text(title, style: TextStyle(fontSize: 11, color: Colors.grey[500])),
-          const SizedBox(height: 4),
-          Text(value, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: color)),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(value, style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: color)),
+          ),
           if (subtitle != null) ...[
             const SizedBox(height: 4),
             Container(
@@ -702,7 +730,8 @@ class _MyChildAttendancePageState extends State<MyChildAttendancePage> with Sing
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: DataTable(
-            columnSpacing: 16,
+            horizontalMargin: 12,
+            columnSpacing: 12,
             headingRowColor: WidgetStateProperty.resolveWith((_) => Colors.grey[50]),
             headingTextStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey[600]),
             dataTextStyle: const TextStyle(fontSize: 13),
