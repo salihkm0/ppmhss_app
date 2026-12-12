@@ -53,4 +53,52 @@ class NotificationService {
     }
     return data.map((item) => Map<String, dynamic>.from(item as Map)).toList();
   }
+
+  Future<List<Map<String, dynamic>>> getStaffRecipients(String group) async {
+    final response = await _api.get(
+      '${ApiConfig.notifications}/staff-recipients',
+      params: {'group': group},
+    );
+    final rawData = response.data;
+    final List data = (rawData is Map && rawData['data'] is List)
+        ? rawData['data'] as List
+        : (rawData is List ? rawData : []);
+    return data.map((item) => Map<String, dynamic>.from(item as Map)).toList();
+  }
+
+  Future<Map<String, dynamic>> sendToStaffGroup(String group, Map<String, dynamic> payload) async {
+    final response = await _api.post(
+      '${ApiConfig.notifications}/staff-group',
+      data: {
+        'group': group,
+        ...payload,
+      },
+    );
+    return response.data is Map
+        ? Map<String, dynamic>.from(response.data as Map)
+        : {'success': true};
+  }
+
+  Future<Map<String, dynamic>> getStandardParents(String standard) async {
+    final response = await _api.get(
+      '${ApiConfig.notifications}/standard-parents',
+      params: {'standard': standard},
+    );
+    return response.data is Map
+        ? Map<String, dynamic>.from(response.data as Map)
+        : {'parents': []};
+  }
+
+  Future<Map<String, dynamic>> sendToStandard(String standard, Map<String, dynamic> payload) async {
+    final response = await _api.post(
+      '${ApiConfig.notifications}/standard',
+      data: {
+        'standard': standard,
+        ...payload,
+      },
+    );
+    return response.data is Map
+        ? Map<String, dynamic>.from(response.data as Map)
+        : {'success': true};
+  }
 }
