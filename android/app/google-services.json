@@ -7,9 +7,28 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:243520848367:android:6a520a9a570c5fb054361a",
+        "android_client_info": {
+          "package_name": "com.ppmhs.kottukkara"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDcNNvV_7rfb8dgs9aQzQSH7WQp_Wgi1nk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:243520848367:android:f059d6d82419c1c954361a",
         "android_client_info": {
-          "package_name": "com.schoolmanagement.ppmhss"
+          "package_name": "com.ppmhs.kottukkara"
         }
       },
       "oauth_client": [],

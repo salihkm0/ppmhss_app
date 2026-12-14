@@ -1,4 +1,4 @@
-package com.schoolmanagement.ppmhss
+package com.ppmhs.kottukkara
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 
